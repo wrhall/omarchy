@@ -121,6 +121,7 @@ default_if_unset() {
   if [[ -z $(omarchy-default-agent) ]]; then
     mkdir -p "$HOME/.config/omarchy/defaults"
     printf '%s\n' "$1" >"$HOME/.config/omarchy/defaults/agent"
+    omarchy-notification-dismiss "$(omarchy-i18n firstRun.agentTitle)" >/dev/null 2>&1 || true
   fi
 }
 

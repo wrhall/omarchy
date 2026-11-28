@@ -217,6 +217,7 @@ if (( enroll_status == 0 )); then
       echo "Fingerprint enrollment succeeded, but lock-screen configuration could not be confirmed. Run omarchy-apply-lock and try again." >&2
       exit 1
     fi
+    omarchy-notification-dismiss "$(omarchy-i18n firstRun.fingerprintTitle)" >/dev/null 2>&1 || true
     echo -e "\e[32m\nPerfect! Fingerprint authentication is now configured.\e[0m"
     echo "You can use your fingerprint for sudo, polkit, and lock screen (Super + Ctrl + L)."
   else

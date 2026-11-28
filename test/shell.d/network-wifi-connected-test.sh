@@ -88,6 +88,10 @@ cat >"$wifi_bin/omarchy-notification-send" <<'SH'
 #!/bin/bash
 printf 'notify\n' >>"$WIFI_LOG"
 SH
+cat >"$wifi_bin/omarchy-notification-dismiss" <<'SH'
+#!/bin/bash
+printf 'dismiss %s\n' "$1" >>"$WIFI_LOG"
+SH
 cat >"$wifi_bin/omarchy-i18n" <<'SH'
 #!/bin/bash
 printf '%s\n' "$1"
@@ -102,6 +106,6 @@ printf 'printf "setup-fingerprint\\n" >>"$WIFI_LOG"\n' >"$wifi_root/install/user
   wait
 )
 
-[[ $(<"$wifi_log") == $'notify\nsleep 5\nsetup-agent\nsetup-fingerprint' ]] ||
-  fail "first-run wifi.sh backs off on immediate nm-online failure and runs hooks once online" "$(cat "$wifi_log")"
-pass "first-run wifi.sh backs off on immediate nm-online failure and runs hooks once online"
+[[ $(<"$wifi_log") == $'notify\nsleep 5\ndismiss firstRun.wifiTitle\nsetup-agent\nsetup-fingerprint' ]] ||
+  fail "first-run wifi.sh backs off on immediate nm-online failure, dismisses the Wi-Fi toast, and runs hooks once online" "$(cat "$wifi_log")"
+pass "first-run wifi.sh backs off on immediate nm-online failure, dismisses the Wi-Fi toast, and runs hooks once online"

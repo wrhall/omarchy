@@ -11,6 +11,7 @@ mock_bin="$test_tmp/bin"
 test_home="$test_tmp/home"
 agent_file="$test_home/.config/omarchy/defaults/agent"
 notification_history="$test_tmp/notification-history"
+dismiss_log="$test_tmp/notification-dismiss"
 agent_open_log="$test_tmp/agent-open"
 launch_log="$test_tmp/launch"
 inline_log="$test_tmp/inline"
@@ -35,6 +36,11 @@ SH
 cat >"$mock_bin/omarchy-notification-send" <<'SH'
 #!/bin/bash
 printf '%s\0' "$@" >>"$OMARCHY_TEST_NOTIFICATION_HISTORY"
+SH
+
+cat >"$mock_bin/omarchy-notification-dismiss" <<'SH'
+#!/bin/bash
+printf '%s\n' "$1" >>"$OMARCHY_TEST_DISMISS_LOG"
 SH
 
 cat >"$mock_bin/wl-copy" <<'SH'
@@ -120,6 +126,7 @@ chmod +x "$mock_bin"/*
 export HOME="$test_home"
 export PATH="$mock_bin:$ROOT/bin:$PATH"
 export OMARCHY_TEST_NOTIFICATION_HISTORY="$notification_history"
+export OMARCHY_TEST_DISMISS_LOG="$dismiss_log"
 export OMARCHY_TEST_AGENT_OPEN_LOG="$agent_open_log"
 export OMARCHY_TEST_AGENT_LAUNCH_LOG="$launch_log"
 export OMARCHY_TEST_AGENT_INLINE_LOG="$inline_log"
@@ -324,8 +331,10 @@ pass "default agent stores its selection in Omarchy user config"
 
 # The agents panel's star selects without opening, and only what is installed.
 : >"$agent_open_log"
+: >"$dismiss_log"
 OMARCHY_TEST_AGENT_INSTALLED=true omarchy-default-agent --select codex
 [[ $(omarchy-default-agent) == "codex" && ! -s $agent_open_log ]] || fail "--select makes an agent the default without opening it"
+grep -Fxq "$(omarchy-i18n firstRun.agentTitle)" "$dismiss_log" || fail "selecting a default agent dismisses the first-run agent toast" "$(cat "$dismiss_log")"
 pass "--select makes an installed agent the default without opening it"
 
 # Starring a subscription whose CLI isn't installed here installs it in a
@@ -446,6 +455,7 @@ fi
 pass "--installed tells whether a harness is installed and changes nothing"
 
 : >"$notification_history"
+: >"$dismiss_log"
 : >"$agent_open_log"
 if OMARCHY_TEST_INSTALL_FAIL=true omarchy-default-agent --install codex >"$test_tmp/install-failure-output" 2>&1; then
   fail "default agent rejects a failed installation"
@@ -454,6 +464,7 @@ fi
 grep -F "Could not install Codex" "$test_tmp/install-failure-output" >/dev/null ||
   fail "default agent reports a failed installation in the terminal"
 [[ ! -s $notification_history ]] || fail "failed visible agent installation skips notifications"
+[[ ! -s $dismiss_log ]] || fail "failed installation does not dismiss the first-run agent toast" "$(cat "$dismiss_log")"
 [[ ! -s $agent_open_log ]] || fail "failed installation does not open an agent"
 pass "default agent opens only after the agent installs"
 
