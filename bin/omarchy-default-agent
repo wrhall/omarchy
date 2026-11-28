@@ -120,6 +120,7 @@ fi
 
 mkdir -p "$(dirname "$agent_file")"
 printf '%s\n' "$agent" >"$agent_file"
+omarchy-notification-dismiss "$(omarchy-i18n firstRun.agentTitle)" >/dev/null 2>&1 || true
 if [[ $agent == "local" && -n ${2:-} ]]; then
   printf '%s\n' "$2" >"$local_model_file"
 elif [[ $agent == "local" ]]; then

@@ -262,12 +262,14 @@ omarchy-agent-account-remove claude next-2 </dev/null >/dev/null
   fail "removing the seated account moves sessions to the primary, then forgets it" "$(cat "$accounts/claude.json")"
 pass "removing the account sessions use hands them to another first"
 
+: >"$OMARCHY_TEST_BAR_LOG"
 OMARCHY_TEST_LOGIN_UUID=acct-1 OMARCHY_TEST_LOGIN_EMAIL=me@example.com \
   omarchy-agent-account-add codex </dev/null >"$test_tmp/first-codex"
 [[ -f $HOME/.codex/auth.json && ! -d $accounts/codex ]] || fail "the first Codex account signs in to ~/.codex itself"
 grep -qx "default https://auth.openai.com/oauth/authorize" "$OMARCHY_TEST_BROWSER_LOG" ||
   fail "the first Codex account signs in through the normal browser" "$(cat "$OMARCHY_TEST_BROWSER_LOG")"
 [[ ! -e $HOME/.config/omarchy/defaults/agent ]] || fail "a first sign-in leaves an existing default agent alone"
+! grep -Fq "notifications dismiss" "$OMARCHY_TEST_BAR_LOG" || fail "a sign-in with an existing default agent does not dismiss the first-run toast" "$(cat "$OMARCHY_TEST_BAR_LOG")"
 pass "the first account of a provider signs in to its own home in the normal browser"
 
 OMARCHY_TEST_LOGIN_UUID=acct-2 OMARCHY_TEST_LOGIN_EMAIL=side@example.com \
@@ -282,9 +284,12 @@ grep -qx -- "--private https://auth.openai.com/oauth/authorize" "$OMARCHY_TEST_B
 omarchy-agent-account-use codex main >/dev/null
 pass "Codex accounts are added the same way"
 
+: >"$OMARCHY_TEST_BAR_LOG"
 OMARCHY_TEST_DEFAULT_AGENT="" omarchy-agent-account-add grok </dev/null >/dev/null
 [[ $(cat "$HOME/.config/omarchy/defaults/agent") == "grok" ]] ||
   fail "the first agent signed in on a machine with no default becomes the default"
+grep -Fxq -- "-q notifications dismiss $(omarchy-i18n firstRun.agentTitle)" "$OMARCHY_TEST_BAR_LOG" ||
+  fail "setting the first default agent on sign-in dismisses the first-run agent toast" "$(cat "$OMARCHY_TEST_BAR_LOG")"
 [[ -s $HOME/.grok/auth.json ]] && grep -qx "default https://auth.x.ai/oauth/authorize" "$OMARCHY_TEST_BROWSER_LOG" ||
   fail "a first Grok sign-in lands in ~/.grok through the normal browser"
 pass "Grok signs in its first account"

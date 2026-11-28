@@ -23,6 +23,7 @@ announce_network() {
       (( SECONDS - started < 5 )) && sleep 5
       started=$SECONDS
     done
+    omarchy-notification-dismiss "$(omarchy-i18n firstRun.wifiTitle)" >/dev/null 2>&1 || true
   fi
 
   # Both setups install packages, so they wait for the link. Each invites only

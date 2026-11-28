@@ -180,6 +180,8 @@ OMARCHY_PATH="$scratch" ENROLL_STATUS=0 VERIFY_STATUS=0 \
   "$setup_script" --terminal > "$scratch/output" 2>&1 || fail "successful enrollment configures authentication"
 [[ $(grep -E '^(enroll|verify|apply-lock)$' "$CALL_LOG") == $'enroll\nverify\napply-lock' ]] ||
   fail "setup configures lock recovery once, after enrollment and verification"
+grep -qx 'shell -q notifications dismiss firstRun.fingerprintTitle' "$CALL_LOG" ||
+  fail "successful setup dismisses the first-run fingerprint notification" "$(cat "$CALL_LOG")"
 pass "setup reuses apply-lock after enrollment and verification"
 
 # A reader its platform keeps off until the owner agrees is turned on before
@@ -218,6 +220,7 @@ INSTALLED=$'libfprint-git\nfprintd\nusbutils' RESOLVE_STATUS=2 ENROLL_STATUS=0 V
 pass "a platform without the hook runs nothing as root for it, and one that can't be told sets up as before"
 
 rm -f "$TEST_LOCK_PAM"
+: > "$CALL_LOG"
 if OMARCHY_PATH="$scratch" ENROLL_STATUS=0 VERIFY_STATUS=0 LOCK_SETUP_UNKNOWN=1 \
   "$setup_script" --terminal > "$scratch/output" 2>&1; then
   fail "an inconclusive lock installer cannot report successful lock setup"
@@ -226,6 +229,7 @@ grep -q 'lock-screen configuration could not be confirmed' "$scratch/output" || 
 if grep -q 'Perfect!\|You can use your fingerprint' "$scratch/output"; then
   fail "inconclusive setup does not promise fingerprint unlock"
 fi
+! grep -q 'notifications dismiss' "$CALL_LOG" || fail "inconclusive setup does not dismiss the first-run fingerprint notification" "$(cat "$CALL_LOG")"
 pass "an inconclusive lock installer cannot report successful lock setup"
 
 # A press sensor, such as a Mac's Touch ID, takes a touch per sample, so setup
